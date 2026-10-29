@@ -1,6 +1,0 @@
-D:\机房迁移\数据集成\flink\flink-udf\src\test\java\com\credithc\udf\cdc\Md5UdfTest.java
-D:\机房迁移\数据集成\flink\flink-udf\src\test\java\com\credithc\udf\crypto\AesGcmDecryptorTest.java
-D:\机房迁移\数据集成\flink\flink-udf\src\test\java\com\credithc\udf\EnvelopePartUDFTest.java
-D:\机房迁移\数据集成\flink\flink-udf\src\test\java\com\credithc\udf\kms\KmsClientsTest.java
-D:\机房迁移\数据集成\flink\flink-udf\src\test\java\com\credithc\udf\cdc\EnvelopePartUdfTest.java
-D:\机房迁移\数据集成\flink\flink-udf\src\test\java\com\credithc\udf\cdc\GcmAadUdfTest.java
