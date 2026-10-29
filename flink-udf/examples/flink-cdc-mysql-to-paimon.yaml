@@ -1,0 +1,90 @@
+################################################################################
+# Flink CDC 3.4 Pipeline: MySQL -> Paimon (Spark-parity + fork-safe UDFs)
+# Envelope: encvid$Base64URL(iv)$Base64URL(cipher||tag)
+#
+# Prefer pure-UDF expressions (this flink-cdc fork cannot compile builtin
+# concat / REGEXP_REPLACE / CAST AS STRING).
+#
+#   envelope_part(col, idx)     -> STRING segment
+#   kms_get_key(encvid)         -> BYTES DEK / salt material
+#   kms_get_key_id(encvid)      -> STRING key_id
+#   aes_decrypt_gcm_str(...)    -> STRING plaintext (no CAST)
+#   gcm_aad / gcm_aad_simple    -> STRING AAD (separate classes)
+#   phone_md5(cipher[,ctx[,salt]]) -> STRING md5 hash
+#   md5 / bytes_to_utf8 / concat_str / regexp_replace_str
+################################################################################
+
+source:
+  type: mysql
+  hostname: 127.0.0.1
+  port: 3306
+  username: root
+  password: root_password
+  tables: biz\.(user_secure|order_secure)
+  server-id: 5400-5404
+  scan.incremental.snapshot.chunk.size: 8096
+  scan.incremental.snapshot.fetch.size: 1024
+
+sink:
+  type: paimon
+  name: paimon_catalog
+  warehouse: hdfs:///paimon/warehouse
+  database: ods
+
+transform:
+  - source-table: biz.user_secure
+    projection: |-
+      *,
+      aes_decrypt_gcm_str(
+        phone_cipher,
+        kms_get_key(envelope_part(phone_cipher, 0))
+      ) AS phone,
+      phone_md5(user_phone_kms_crypt, 'credithc', 'salt1') AS user_phone_crypt
+
+  - source-table: biz.order_secure
+    projection: |-
+      *,
+      aes_decrypt_gcm_str(
+        receiver_phone_cipher,
+        kms_get_key(envelope_part(receiver_phone_cipher, 0))
+      ) AS receiver_phone
+
+pipeline:
+  name: mysql-to-paimon-decrypt
+  parallelism: 4
+  jars:
+    - ./usrlib/flink-kms-decrypt-udf-1.0.0.jar
+  user-defined-function:
+    - name: envelope_part
+      classpath: com.credithc.udf.cdc.EnvelopePartUdf
+    - name: kms_get_key
+      classpath: com.credithc.udf.cdc.KmsGetKeyUdf
+    - name: kms_get_key_id
+      classpath: com.credithc.udf.cdc.KmsGetKeyIdUdf
+    - name: aes_decrypt_gcm
+      classpath: com.credithc.udf.cdc.AesDecryptGcmUdf
+    - name: aes_decrypt_gcm_str
+      classpath: com.credithc.udf.cdc.AesDecryptGcmStrUdf
+    - name: gcm_aad
+      classpath: com.credithc.udf.cdc.GcmAadUdf
+    - name: gcm_aad_simple
+      classpath: com.credithc.udf.cdc.GcmAadSimpleUdf
+    - name: md5
+      classpath: com.credithc.udf.cdc.Md5Udf
+    - name: bytes_to_utf8
+      classpath: com.credithc.udf.cdc.BytesToUtf8Udf
+    - name: concat_str
+      classpath: com.credithc.udf.cdc.ConcatStrUdf
+    - name: regexp_replace_str
+      classpath: com.credithc.udf.cdc.RegexpReplaceStrUdf
+    - name: phone_md5
+      classpath: com.credithc.udf.cdc.PhoneMd5Udf
+
+################################################################################
+# Ops
+# 1) KMS env on TaskManager: KMS_GATEWAY_URL / KMS_GATEWAY_TOKEN / KMS_CACHE_TTL_SECONDS
+# 2) If Janino static imports get fixed in the fork, you MAY use builtin
+#    CONCAT / REGEXP_REPLACE and CAST(x AS VARCHAR). Until then: pure UDF only.
+# 3) gcm_aad_simple uses GcmAadSimpleUdf (never GcmAadUdf twice).
+# 4) Wrong DEK/AAD -> GCM Tag mismatch (fail the record).
+################################################################################

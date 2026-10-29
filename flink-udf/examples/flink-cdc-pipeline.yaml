@@ -1,0 +1,123 @@
+################################################################################
+# Flink CDC 3.4 Pipeline: MySQL -> Paimon
+# Sensitive fields: encvid$Base64URL(iv)$Base64URL(cipher||tag)
+#
+# CRITICAL (fork limitation):
+#   Builtin concat / REGEXP_REPLACE / CAST AS STRING may NOT compile under this
+#   flink-cdc fork (Janino missing static imports). CAST(BYTES AS STRING) also
+#   becomes Object.toString() -> "[B@...".
+#   => Prefer pure-UDF expressions (all callees are user-defined-function).
+#
+# ---- build ----
+#   cd flink/flink-udf && mvn -DskipTests clean package
+#   product: target/flink-kms-decrypt-udf-1.0.0.jar
+#
+# ---- KMS (must be visible to TaskManager) ----
+#   export KMS_GATEWAY_URL=http://kms-gw.internal:8080
+#   export KMS_GATEWAY_TOKEN=change_me
+#   # or -Dkms.gateway.url=... in env.java.opts.all
+################################################################################
+
+source:
+  type: mysql
+  hostname: 127.0.0.1
+  port: 3306
+  username: sync_reader
+  password: change_me
+  tables: biz\.(user_secure|order_secure)
+  server-id: 5400-5404
+  scan.incremental.snapshot.chunk.size: 8096
+  scan.incremental.snapshot.fetch.size: 1024
+  scan.incremental.snapshot.backfill.skip: false
+
+sink:
+  type: paimon
+  name: paimon_catalog
+  warehouse: hdfs:///paimon/warehouse
+  database: ods
+
+transform:
+  # ---- user_secure ----
+  # phone_md5 = md5(strip(-/space/+86) + salt1)  — single UDF, no builtins
+  # Or expand to nested pure UDFs (see README "纯 UDF 展开式")
+  - source-table: biz.user_secure
+    projection: |-
+      *,
+      aes_decrypt_gcm_str(
+        phone_cipher,
+        kms_get_key(envelope_part(phone_cipher, 0))
+      ) AS phone,
+      aes_decrypt_gcm_str(
+        id_card_cipher,
+        kms_get_key(envelope_part(id_card_cipher, 0)),
+        gcm_aad(
+          envelope_part(id_card_cipher, 0),
+          kms_get_key_id(envelope_part(id_card_cipher, 0)),
+          'credithc'
+        )
+      ) AS id_card,
+      phone_md5(
+        phone_cipher,
+        'credithc',
+        'salt1'
+      ) AS user_phone_crypt
+
+  - source-table: biz.order_secure
+    projection: |-
+      *,
+      aes_decrypt_gcm_str(
+        receiver_phone_cipher,
+        kms_get_key(envelope_part(receiver_phone_cipher, 0)),
+        gcm_aad_simple('credithc')
+      ) AS receiver_phone,
+      aes_decrypt_gcm_str(
+        address_cipher,
+        kms_get_key(envelope_part(address_cipher, 0)),
+        gcm_aad(
+          envelope_part(address_cipher, 0),
+          kms_get_key_id(envelope_part(address_cipher, 0)),
+          'credithc'
+        )
+      ) AS address
+
+pipeline:
+  name: mysql-to-paimon-kms-udf
+  parallelism: 4
+  jars:
+    - ./usrlib/flink-kms-decrypt-udf-1.0.0.jar
+  user-defined-function:
+    - name: envelope_part
+      classpath: com.credithc.udf.cdc.EnvelopePartUdf
+    - name: kms_get_key
+      classpath: com.credithc.udf.cdc.KmsGetKeyUdf
+    - name: kms_get_key_id
+      classpath: com.credithc.udf.cdc.KmsGetKeyIdUdf
+    - name: aes_decrypt_gcm
+      classpath: com.credithc.udf.cdc.AesDecryptGcmUdf
+    - name: aes_decrypt_gcm_str
+      classpath: com.credithc.udf.cdc.AesDecryptGcmStrUdf
+    - name: gcm_aad
+      classpath: com.credithc.udf.cdc.GcmAadUdf
+    # separate class — do NOT register GcmAadUdf twice (Janino __instanceOf clash)
+    - name: gcm_aad_simple
+      classpath: com.credithc.udf.cdc.GcmAadSimpleUdf
+    - name: md5
+      classpath: com.credithc.udf.cdc.Md5Udf
+    - name: bytes_to_utf8
+      classpath: com.credithc.udf.cdc.BytesToUtf8Udf
+    - name: concat_str
+      classpath: com.credithc.udf.cdc.ConcatStrUdf
+    - name: regexp_replace_str
+      classpath: com.credithc.udf.cdc.RegexpReplaceStrUdf
+    - name: phone_md5
+      classpath: com.credithc.udf.cdc.PhoneMd5Udf
+
+################################################################################
+# Ops notes
+# 1) Pure-UDF expressions only on this fork. If you fix Janino static imports:
+#    builtin CONCAT / REGEXP_REPLACE work, and CAST AS VARCHAR for text.
+# 2) Never CAST(BYTES AS STRING) — use aes_decrypt_gcm_str / bytes_to_utf8.
+# 3) gcm_aad_simple MUST use class GcmAadSimpleUdf, not GcmAadUdf again.
+# 4) Composite AAD contains NUL — never persist as sink column.
+# 5) projection uses * to keep schema evolution.
+################################################################################

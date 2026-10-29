@@ -1,0 +1,6 @@
+com\credithc\udf\cdc\EnvelopePartUdfTest.class
+com\credithc\udf\crypto\AesGcmDecryptorTest.class
+com\credithc\udf\cdc\GcmAadUdfTest.class
+com\credithc\udf\EnvelopePartUDFTest.class
+com\credithc\udf\cdc\Md5UdfTest.class
+com\credithc\udf\kms\KmsClientsTest.class

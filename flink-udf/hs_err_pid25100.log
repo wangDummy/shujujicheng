@@ -1,0 +1,166 @@
+#
+# There is insufficient memory for the Java Runtime Environment to continue.
+# Native memory allocation (malloc) failed to allocate 1048576 bytes for AllocateHeap
+# Possible reasons:
+#   The system is out of physical RAM or swap space
+#   The process is running with CompressedOops enabled, and the Java Heap may be blocking the growth of the native heap
+# Possible solutions:
+#   Reduce memory load on the system
+#   Increase physical memory or swap space
+#   Check if swap backing store is full
+#   Decrease Java heap size (-Xmx/-Xms)
+#   Decrease number of Java threads
+#   Decrease Java thread stack sizes (-Xss)
+#   Set larger code cache with -XX:ReservedCodeCacheSize=
+#   JVM is running with Zero Based Compressed Oops mode in which the Java heap is
+#     placed in the first 32GB address space. The Java Heap base address is the
+#     maximum limit for the native heap growth. Please use -XX:HeapBaseMinAddress
+#     to set the Java Heap base and to place the Java Heap above 32GB virtual address.
+# This output file may be truncated or incomplete.
+#
+#  Out of Memory Error (memory/allocation.inline.hpp:61), pid=25100, tid=0x0000000000004be8
+#
+# JRE version:  (8.0_432-b06) (build )
+# Java VM: OpenJDK 64-Bit Server VM (25.432-b06 mixed mode windows-amd64 compressed oops)
+# Failed to write core dump. Minidumps are not enabled by default on client versions of Windows
+#
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x000001d095d40800):  JavaThread "Unknown thread" [_thread_in_vm, id=19432, stack(0x000000c4b3e00000,0x000000c4b3f00000)]
+
+Stack: [0x000000c4b3e00000,0x000000c4b3f00000]
+[error occurred during error reporting (printing stack bounds), id 0xc0000005]
+
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+
+
+---------------  P R O C E S S  ---------------
+
+Java Threads: ( => current thread )
+
+Other Threads:
+
+=>0x000001d095d40800 (exited) JavaThread "Unknown thread" [_thread_in_vm, id=19432, stack(0x000000c4b3e00000,0x000000c4b3f00000)]
+
+VM state:not at safepoint (normal execution)
+
+VM Mutex/Monitor currently owned by a thread: None
+
+heap address: 0x00000006c5a00000, size: 4006 MB, Compressed Oops mode: Zero based, Oop shift amount: 3
+Narrow klass base: 0x0000000000000000, Narrow klass shift: 3
+Compressed class space size: 1073741824 Address: 0x00000007c0000000
+
+Heap:
+ PSYoungGen      total 75264K, used 1290K [0x000000076c900000, 0x0000000771d00000, 0x00000007c0000000)
+  eden space 64512K, 2% used [0x000000076c900000,0x000000076ca42900,0x0000000770800000)
+  from space 10752K, 0% used [0x0000000771280000,0x0000000771280000,0x0000000771d00000)
+  to   space 10752K, 0% used [0x0000000770800000,0x0000000770800000,0x0000000771280000)
+ ParOldGen       total 172032K, used 0K [0x00000006c5a00000, 0x00000006d0200000, 0x000000076c900000)
+  object space 172032K, 0% used [0x00000006c5a00000,0x00000006c5a00000,0x00000006d0200000)
+ Metaspace       used 779K, capacity 4480K, committed 4480K, reserved 1056768K
+  class space    used 76K, capacity 384K, committed 384K, reserved 1048576K
+
+Card table byte_map: [0x000001d0a7320000,0x000001d0a7b00000] byte_map_base: 0x000001d0a3cf3000
+
+Marking Bits: (ParMarkBitMap*) 0x0000000059ab48d0
+ Begin Bits: [0x000001d0a8040000, 0x000001d0abed8000)
+ End Bits:   [0x000001d0abed8000, 0x000001d0afd70000)
+
+Polling page: 0x000001d095fd0000
+
+CodeCache: size=245760Kb used=328Kb max_used=328Kb free=245431Kb
+ bounds [0x000001d097f60000, 0x000001d0981d0000, 0x000001d0a6f60000]
+ total_blobs=57 nmethods=0 adapters=38
+ compilation: enabled
+
+Compilation events (0 events):
+No events
+
+GC Heap History (0 events):
+No events
+
+Deoptimization events (0 events):
+No events
+
+Classes redefined (0 events):
+No events
+
+Internal exceptions (0 events):
+No events
+
+Events (10 events):
+Event: 0.017 loading class java/lang/Short
+Event: 0.017 loading class java/lang/Short done
+Event: 0.017 loading class java/lang/Integer
+Event: 0.017 loading class java/lang/Integer done
+Event: 0.017 loading class java/lang/Long
+Event: 0.017 loading class java/lang/Long done
+Event: 0.018 loading class java/lang/NullPointerException
+Event: 0.018 loading class java/lang/NullPointerException done
+Event: 0.018 loading class java/lang/ArithmeticException
+Event: 0.018 loading class java/lang/ArithmeticException done
+
+
+Dynamic libraries:
+0x00007ff7e3650000 - 0x00007ff7e3696000 	D:\apps\idea\jdk\jre\bin\java.exe
+0x00007ffac3c60000 - 0x00007ffac3ec8000 	C:\WINDOWS\SYSTEM32\ntdll.dll
+0x00007ffac2a40000 - 0x00007ffac2b0b000 	C:\WINDOWS\System32\KERNEL32.DLL
+0x00007ffac1370000 - 0x00007ffac1771000 	C:\WINDOWS\System32\KERNELBASE.dll
+0x00007ffac2960000 - 0x00007ffac2a1c000 	C:\WINDOWS\System32\ADVAPI32.dll
+0x00007ffac2650000 - 0x00007ffac26f9000 	C:\WINDOWS\System32\msvcrt.dll
+0x00007ffac1b10000 - 0x00007ffac1bb8000 	C:\WINDOWS\System32\sechost.dll
+0x00007ffac3350000 - 0x00007ffac3468000 	C:\WINDOWS\System32\RPCRT4.dll
+0x00007ffac2c30000 - 0x00007ffac2e07000 	C:\WINDOWS\System32\USER32.dll
+0x00007ffac0e50000 - 0x00007ffac0e77000 	C:\WINDOWS\System32\win32u.dll
+0x00007ffac2f60000 - 0x00007ffac2f8b000 	C:\WINDOWS\System32\GDI32.dll
+0x00007ffac0ff0000 - 0x00007ffac111a000 	C:\WINDOWS\System32\gdi32full.dll
+0x00007ffac0f40000 - 0x00007ffac0fe3000 	C:\WINDOWS\System32\msvcp_win.dll
+0x00007ffac1810000 - 0x00007ffac195c000 	C:\WINDOWS\System32\ucrtbase.dll
+0x00007ffa9dd30000 - 0x00007ffa9dfc1000 	C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.9711_none_3e07b8b0e334e825\COMCTL32.dll
+0x00007ffac2b70000 - 0x00007ffac2ba1000 	C:\WINDOWS\System32\IMM32.DLL
+0x0000000059e00000 - 0x0000000059e0d000 	C:\Program Files (x86)\360\360Safe\safemon\SafeWrapper.dll
+0x00007ffabe670000 - 0x00007ffabe775000 	C:\Program Files (x86)\360\360Safe\safemon\libzdtp64.dll
+0x00007ffac3470000 - 0x00007ffac3c0c000 	C:\WINDOWS\System32\SHELL32.dll
+0x00007ffac2bb0000 - 0x00007ffac2c16000 	C:\WINDOWS\System32\SHLWAPI.dll
+0x00007ffac08b0000 - 0x00007ffac08bb000 	C:\WINDOWS\SYSTEM32\VERSION.dll
+0x00007ffa859d0000 - 0x00007ffa859e5000 	D:\apps\idea\jdk\jre\bin\vcruntime140.dll
+0x00007ffa4d520000 - 0x00007ffa4d5bb000 	D:\apps\idea\jdk\jre\bin\msvcp140.dll
+0x00000000592d0000 - 0x0000000059b2d000 	D:\apps\idea\jdk\jre\bin\server\jvm.dll
+0x00007ffac2a30000 - 0x00007ffac2a38000 	C:\WINDOWS\System32\PSAPI.DLL
+0x00007ffa95de0000 - 0x00007ffa95dea000 	C:\WINDOWS\SYSTEM32\WSOCK32.dll
+0x00007ffac2700000 - 0x00007ffac2781000 	C:\WINDOWS\System32\WS2_32.dll
+0x00007ffab8c40000 - 0x00007ffab8c77000 	C:\WINDOWS\SYSTEM32\WINMM.dll
+0x00007ffabfa20000 - 0x00007ffabfa3b000 	C:\WINDOWS\SYSTEM32\kernel.appcore.dll
+0x00007ffabd3d0000 - 0x00007ffabd3e0000 	D:\apps\idea\jdk\jre\bin\verify.dll
+0x00007ffa85970000 - 0x00007ffa8599b000 	D:\apps\idea\jdk\jre\bin\java.dll
+0x00007ffa6e510000 - 0x00007ffa6e528000 	D:\apps\idea\jdk\jre\bin\zip.dll
+
+VM Arguments:
+java_command: D:\机房迁移\数据集成\flink\flink-udf\target\surefire\surefirebooter122999397923428930.jar D:\机房迁移\数据集成\flink\flink-udf\target\surefire\surefire56388094380624169tmp D:\机房迁移\数据集成\flink\flink-udf\target\surefire\surefire_03190647193104328866tmp
+java_class_path (initial): D:\机房迁移\数据集成\flink\flink-udf\target\surefire\surefirebooter122999397923428930.jar
+Launcher Type: SUN_STANDARD
+
+Environment Variables:
+JAVA_HOME=D:\apps\idea\jdk
+PATH=C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;D:\apps\maven\apache-maven-3.6.1\bin;D:\apps\nodeJs\;D:\apps\idea\jdk\bin;D:\apps\git\Git\cmd;D:\Go\bin;C:\Users\w\AppData\Local\Microsoft\WindowsApps;D:\apps\idea\IntelliJ IDEA 2023.2.5\bin;C:\Users\w\AppData\Local\Microsoft\WinGet\Packages\Schniz.fnm_Microsoft.Winget.Source_8wekyb3d8bbwe;C:\Users\w\AppData\Roaming\npm;C:\Users\w\AppData\Local\Microsoft\WinGet\Links;C:\Users\w\go\bin
+USERNAME=SYSTEM
+OS=Windows_NT
+PROCESSOR_IDENTIFIER=Intel64 Family 6 Model 154 Stepping 3, GenuineIntel
+
+
+
+---------------  S Y S T E M  ---------------
+
+OS: Windows 11 , 64 bit Build 26100 (10.0.26100.9711)
+
+CPU:total 16 (initial active 16) (8 cores per cpu, 2 threads per core) family 6 model 154 stepping 3, cmov, cx8, fxsr, mmx, sse, sse2, sse3, ssse3, sse4.1, sse4.2, popcnt, avx, avx2, aes, clmul, erms, 3dnowpref, lzcnt, ht, tsc, tscinvbit, bmi1, bmi2, adx
+
+Memory: 4k page, physical 16400832k(2023340k free), swap 26886592k(5864k free)
+
+vm_info: OpenJDK 64-Bit Server VM (25.432-b06) for windows-amd64 JRE (1.8.0_432-b06), built on Oct  9 2024 03:59:20 by "Administrator" with MS VC++ 15.9 (VS2017)
+
+time: Thu Oct 22 17:51:49 2026
+timezone: Intel64 Family 6 Model 154 Stepping 3, GenuineIntel
+elapsed time: 0.030022 seconds (0d 0h 0m 0s)
+

@@ -1,0 +1,18 @@
+[Unit]
+Description=Huawei KMS Gateway
+After=network.target
+
+[Service]
+Type=simple
+User=kms-gw
+Group=kms-gw
+EnvironmentFile=-/opt/kms-gw/secrets/hw-credentials.env
+WorkingDirectory=/opt/kms-gw
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -Djava.net.preferIPv4Stack=true -jar /opt/kms-gw/kms-gateway-1.0.0.jar --config /opt/kms-gw/config/gw.properties
+ExecReload=/usr/bin/curl -s -X POST http://127.0.0.1:8080/v1/reload
+Restart=always
+RestartSec=5
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

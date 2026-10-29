@@ -1,0 +1,87 @@
+# ============================================================
+# 最小内核 · 日快照（方案B）
+# 小海豚：--biz-date $[yyyy-MM-dd-1]
+#
+# 语义：
+#   快照(dt) = 快照(dt-1) MERGE 当日增量(update_time ∈ [dt, dt+1))
+#   缺 dt-1：默认报错；sync.full_init=true 时才用源表全量初始化
+# 解密：只注册 kms_get_key，其余写在 columns 的 SQL 里
+# ============================================================
+
+app_name: spark-snapshot-user-secure
+
+cluster:
+  name: prod-a
+  hive_metastore_uris: thrift://hive-a:9083
+  warehouse_dir: hdfs://ns-a/user/hive/warehouse
+
+tables:
+  - name: user_secure
+
+    sync:
+      full_init: false          # 首次全量初始化；平时必须有 dt-1
+      partition_column: dt
+      partition_column_type: date   # string|date|timestamp|datetime|int|bigint|long
+      delete_column: is_deleted # 可选：软删列 → __op
+
+    source:
+      jdbc_url: jdbc:mysql://biz-db:3306/biz?useSSL=false&serverTimezone=Asia/Shanghai
+      user: sync_reader
+      password: change_me
+      table: biz.user_secure
+      primary_keys: [user_id]
+      watermark_column: update_time
+      watermark_type: datetime  # datetime|timestamp|date|long|bigint|timestamp_ms
+      # 多水位 OR（优先于 watermark_column）；__ts = GREATEST(各列)
+      # watermark_columns: [update_time, create_time]
+      # 增量窗口天数：1=仅 biz_date 当天（默认，兼容）；2=biz_date 前一天 + 当天
+      # 注意：OR 谓词可能放弃索引范围扫（大表先 EXPLAIN）；window_days>1 时回填会重叠读
+      # watermark_window_days: 1
+      # full_init 大表并行（增量默认 1 连接）
+      full_jdbc_partitions: 8
+      jdbc_partition_column: user_id
+      # jdbc_partition_lower: 1
+      # jdbc_partition_upper: 1000000000
+      # columns：列名，或「SQL 表达式 AS 目标字段」
+      # 「- >」是 YAML 折叠块：多行 SQL 会拼成一行（换行→空格）
+      columns:
+        - user_id
+        - user_name
+        # 解密 + 加盐 MD5 写在一块 → Hive phone_md5_encry_daas
+        # MySQL 源字段 phone_md5_encry；salt1: kms-gateway/config/SALT_DEK.md
+        # - >
+        #   md5(concat(
+        #     regexp_replace(
+        #       aes_decrypt(
+        #         concat(
+        #           unbase64(translate(split(phone_md5_encry, '$')[1], '-_', '+/')),
+        #           unbase64(translate(split(phone_md5_encry, '$')[2], '-_', '+/'))
+        #         ),
+        #         kms_get_key(split(phone_md5_encry, '$')[0]),
+        #         'GCM', 'NONE'
+        #       ),
+        #       '-| |\\+86', ''
+        #     ),
+        #     cast(kms_get_key('salt1') AS string)
+        #   )) AS phone_md5_encry_daas
+        - >
+          aes_decrypt(
+            concat(
+              unbase64(translate(split(phone_cipher, '$')[1], '-_', '+/')),
+              unbase64(translate(split(phone_cipher, '$')[2], '-_', '+/'))
+            ),
+            kms_get_key(split(phone_cipher, '$')[0]),
+            'CBC', 'PKCS'
+          ) AS phone
+        - enc_version
+        - update_time
+        - region_code
+        - is_deleted
+
+    kms:
+      encv_config_uri: hdfs:///kms/encv-mapping.properties
+      # AK/SK 走环境变量 HW_ACCESS_KEY / HW_SECRET_KEY，不要写入 YAML
+
+    target:
+      table: ods.user_secure
+      staging_table: ods.user_secure_stg
