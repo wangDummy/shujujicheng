@@ -37,6 +37,24 @@ public class AesDecryptGcmContextUdfTest {
         assertEquals(0, udf.eval("version$random$context$cipher", null).length);
     }
 
+    @Test
+    public void genericUdfSupportsCustomDelimiterAndExternalContext() throws Exception {
+        byte[] key = new byte[16];
+        byte[] iv = new byte[12];
+        byte[] plain = "external-context".getBytes(StandardCharsets.UTF_8);
+        String context = "context-from-column";
+
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new GCMParameterSpec(128, iv));
+        cipher.updateAAD(context.getBytes(StandardCharsets.UTF_8));
+        byte[] body = cipher.doFinal(plain);
+        String envelope = "v1|" + b64url(iv) + "|unused|" + b64url(body);
+
+        byte[] result = new AesDecryptGcmEnvelopeUdf().eval(
+                envelope, key, "|", 1, 3, -1, context);
+        assertArrayEquals(plain, result);
+    }
+
     private static String b64url(byte[] value) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(value);
     }
