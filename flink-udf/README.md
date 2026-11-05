@@ -20,7 +20,6 @@ Flink CDC 3.4.0 pipeline UDF，实现方式对齐 `spark-mysql2hive` 的 UDF 集
 | `regexp_replace_str` | `com.credithc.udf.cdc.RegexpReplaceStrUdf` | 正则替换 | `REGEXP_REPLACE` |
 | `phone_md5` | `com.credithc.udf.cdc.PhoneMd5Udf` | `(cipher[, ctx[, salt_id]])` 整条业务公式 | 解密+去噪+加盐 MD5 |
 | `aes_decrypt_gcm_context` | `com.credithc.udf.cdc.AesDecryptGcmContextUdf` | `(String, BYTES) -> BYTES` 解密四段信封；从信封读取 IV 和 GCM AAD |
-| `aes_decrypt_gcm_envelope` | `com.credithc.udf.cdc.AesDecryptGcmEnvelopeUdf` | 可配置分隔符、IV/密文/context 位置；context 可来自信封或单独字段 |
 
 **本 fork 重要限制**（已实测）：内置 `concat` / `REGEXP_REPLACE` / `CAST(... AS STRING)` 在 Janino 编译期会失败；`CAST(BYTES AS STRING)` 会变成 `Object.toString()`（`[B@...`）。**生产 projection 一律用纯 UDF 表达式**。
 
@@ -54,8 +53,6 @@ pipeline:
       classpath: com.credithc.udf.cdc.AesDecryptGcmUdf
     - name: aes_decrypt_gcm_context
       classpath: com.credithc.udf.cdc.AesDecryptGcmContextUdf
-    - name: aes_decrypt_gcm_envelope
-      classpath: com.credithc.udf.cdc.AesDecryptGcmEnvelopeUdf
     - name: gcm_aad
       classpath: com.credithc.udf.cdc.GcmAadUdf
     - name: gcm_aad_simple
@@ -86,21 +83,6 @@ aes_decrypt_gcm(cipher, kms_get_key(envelope_part(cipher, 0)), gcm_aad('credithc
 -- Eagle envelope: version$Base64URL(iv)$context$Base64URL(cipher||tag)
 -- AAD is read from the envelope's context field
 aes_decrypt_gcm_context(context_cipher, kms_get_key(envelope_part(context_cipher, 0)))
-
--- 通用入口参数：信封、DEK、分隔符、IV位置、密文位置、context位置、外部context
--- 位置从 0 开始；外部 context 非 NULL 时优先使用它
-aes_decrypt_gcm_envelope(
-  context_cipher,
-  kms_get_key(envelope_part(context_cipher, 0)),
-  '$', 1, 3, 2, NULL
-)
-
--- context 来自独立业务字段时：context位置传 -1，最后一个参数传字段
-aes_decrypt_gcm_envelope(
-  context_cipher,
-  kms_get_key(envelope_part(context_cipher, 0)),
-  '$', 1, 3, -1, context_column
-)
 
 -- 业务复合 AAD = version + NUL + keyId + NUL + context
 aes_decrypt_gcm(
